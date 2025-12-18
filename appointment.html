@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HospitalRun - Appointments & Scheduling</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* --- 1. RESET & THEME VARIABLES (HospitalRun Style) --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        :root {
+            --sidebar-bg: #2C3E50;       /* Dark Blue */
+            --sidebar-active: #34495E;   /* Lighter Blue */
+            --primary-teal: #27ae60;     /* HospitalRun Green */
+            --action-blue: #3498db;      /* Action Blue */
+            --bg-light: #f4f7f6;
+            --text-dark: #333;
+            --border-color: #e0e0e0;
+        }
+
+        body { display: flex; height: 100vh; background-color: var(--bg-light); overflow: hidden; }
+
+        /* --- 2. SIDEBAR (Consistent with Mockup) --- */
+        .sidebar { width: 250px; background-color: var(--sidebar-bg); color: #bdc3c7; display: flex; flex-direction: column; flex-shrink: 0; }
+        .brand { padding: 15px; font-size: 20px; font-weight: bold; color: white; background: #233342; display: flex; align-items: center; gap: 10px; }
+        .brand span { color: var(--action-blue); }
+        
+        .nav-menu { list-style: none; margin-top: 10px; overflow-y: auto; }
+        .nav-item { padding: 12px 20px; cursor: pointer; display: flex; align-items: center; gap: 15px; font-size: 14px; transition: 0.2s; }
+        .nav-item:hover { background-color: var(--sidebar-active); color: white; }
+        .nav-item.active { background-color: var(--sidebar-active); color: white; border-left: 4px solid var(--primary-teal); }
+
+        /* --- 3. MAIN CONTENT --- */
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Header */
+        .top-header { background: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .page-title { font-size: 24px; font-weight: bold; color: var(--text-dark); display: flex; align-items: center; gap: 10px; }
+        
+        /* Action Buttons */
+        .header-actions { display: flex; gap: 10px; }
+        .btn { border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px; color: white; display: flex; align-items: center; gap: 8px; }
+        .btn-primary { background-color: var(--primary-teal); }
+        .btn-primary:hover { background-color: #219150; }
+        .btn-secondary { background-color: var(--action-blue); }
+        .btn-secondary:hover { background-color: #2980b9; }
+
+        /* Filter/Tabs Bar */
+        .tabs-bar { background: white; padding: 0 30px; border-bottom: 1px solid var(--border-color); display: flex; gap: 30px; }
+        .tab { padding: 15px 0; cursor: pointer; color: #7f8c8d; font-weight: 500; border-bottom: 3px solid transparent; }
+        .tab.active { color: var(--text-dark); border-bottom-color: var(--text-dark); }
+
+        /* Scroll Area */
+        .scroll-area { padding: 30px; overflow-y: auto; flex-grow: 1; }
+
+        /* --- 4. APPOINTMENT TABLE --- */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-top: 20px; }
+        th { background: #ecf0f1; padding: 15px; text-align: left; font-size: 13px; color: #7f8c8d; font-weight: bold; text-transform: uppercase; }
+        td { padding: 15px; border-bottom: 1px solid #eee; color: #333; vertical-align: middle; }
+        tr:hover { background-color: #f9f9f9; }
+
+        /* Status Badges */
+        .status-badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+        .status-scheduled { background: #e8f8f5; color: var(--primary-teal); }
+        .status-synced { background: #eaf2f8; color: var(--action-blue); } /* For Google Cal Sync */
+        
+        /* Toast Notification */
+        #toast {
+            visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center;
+            border-radius: 4px; padding: 16px; position: fixed; z-index: 1; left: 50%; bottom: 30px; transform: translateX(-50%);
+        }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+        
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="brand"><i class="fa fa-plus-square"></i> hospital<span>run</span></div>
+        <ul class="nav-menu">
+            <li class="nav-item"><i class="fa fa-cube"></i> Inventory</li>
+            <li class="nav-item"><i class="fa fa-user-injured"></i> Patients</li>
+            <li class="nav-item active"><i class="fa fa-calendar-alt"></i> Appointments</li>
+            <li class="nav-item"><i class="fa fa-flask"></i> Labs</li>
+            <li class="nav-item"><i class="fa fa-users"></i> Users</li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        
+        <header class="top-header">
+            <div class="page-title"><i class="fa fa-calendar-check" style="color:#7f8c8d;"></i> Appointments</div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="autoScheduleTwoWeeks()">
+                    <i class="fa fa-magic"></i> Auto-Schedule (Next 2 Weeks)
+                </button>
+                <button class="btn btn-primary">
+                    <i class="fa fa-plus"></i> New Appointment
+                </button>
+            </div>
+        </header>
+
+        <div class="tabs-bar">
+            <div class="tab active">Upcoming</div>
+            <div class="tab">Completed</div>
+            <div class="tab">Calendar View</div>
+        </div>
+
+        <div class="scroll-area">
+            <div id="loading-indicator" style="display:none; text-align:center; padding:20px; color:#666;">
+                <i class="fa fa-spinner fa-spin fa-2x"></i><br>Syncing with Google Calendar...
+            </div>
+
+            <table id="appointment-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Time Slot</th>
+                        <th>Patient Name</th>
+                        <th>Google Calendar</th>
+                        <th>SMS Notification</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    </tbody>
+            </table>
+        </div>
+    </main>
+
+    <div id="toast">Notifications Sent</div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        
+        // --- 1. MOCK DATA (Active Patients) ---
+        const activePatients = [
+            { id: "P001", name: "Bart Simpson", phone: "+91-9876543210", prefSlot: "Morning" },
+            { id: "P002", name: "Jasper Beardly", phone: "+91-9876543211", prefSlot: "Evening" },
+            { id: "P003", name: "Ling Bouvier", phone: "+91-9876543212", prefSlot: "Morning" }
+        ];
+
+        let appointments = [];
+
+        // --- 2. AUTO-SCHEDULE LOGIC (Next 2 Weeks) ---
+        function autoScheduleTwoWeeks() {
+            if(!confirm("Generate schedule for the next 14 days? This will sync to Google Calendar and queue SMS.")) return;
+
+            $('#loading-indicator').show();
+            $('#table-body').empty(); // Clear current view
+            
+            setTimeout(() => {
+                let startDate = new Date();
+                let generatedCount = 0;
+
+                // Loop for 14 days
+                for(let i = 1; i <= 14; i++) {
+                    let currentDate = new Date();
+                    currentDate.setDate(startDate.getDate() + i);
+
+                    // Skip Sundays (0) if clinic is closed
+                    if(currentDate.getDay() === 0) continue; 
+
+                    // Schedule each active patient
+                    activePatients.forEach(patient => {
+                        let appt = {
+                            date: currentDate.toDateString(),
+                            slot: patient.prefSlot,
+                            patientName: patient.name,
+                            phone: patient.phone,
+                            gCalId: "evt_" + Math.random().toString(36).substr(2, 9), // Mock GCal ID
+                            smsStatus: "Sent"
+                        };
+                        
+                        // "Call" APIs
+                        mockGoogleCalendarSync(appt);
+                        mockSMSService(appt);
+                        
+                        appointments.push(appt);
+                        generatedCount++;
+                    });
+                }
+
+                renderTable(appointments);
+                $('#loading-indicator').hide();
+                showToast(`Success! ${generatedCount} Appointments Synced.`);
+                
+            }, 1500); // Simulate network delay
+        }
+
+        // --- 3. MOCK API INTEGRATIONS ---
+        
+        // Simulates POST to Google Calendar API
+        function mockGoogleCalendarSync(appt) {
+            console.log(`[Google Calendar API] Creating event for ${appt.patientName} on ${appt.date} (${appt.slot})`);
+            // In real code: 
+            // $.post('/api/calendar/create', { ...appt });
+        }
+
+        // Simulates POST to SMS Gateway
+        function mockSMSService(appt) {
+            console.log(`[SMS Gateway] Sending to ${appt.phone}: "Your Dialysis is scheduled for ${appt.date} at ${appt.slot}."`);
+            // In real code:
+            // $.post('/api/sms/send', { number: appt.phone, msg: "..." });
+        }
+
+        // --- 4. RENDER UI ---
+        function renderTable(data) {
+            let tbody = $('#table-body');
+            tbody.empty();
+
+            data.forEach(appt => {
+                let html = `
+                    <tr>
+                        <td style="font-weight:bold; color:#333;">${appt.date}</td>
+                        <td>${appt.slot}</td>
+                        <td style="color:#2c3e50; font-weight:600;">${appt.patientName}</td>
+                        <td><span class="status-badge status-synced"><i class="fab fa-google"></i> Synced</span></td>
+                        <td><span class="status-badge status-scheduled"><i class="fa fa-check"></i> ${appt.smsStatus}</span></td>
+                        <td>
+                            <button class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">Edit</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.append(html);
+            });
+        }
+
+        // Toast Helper
+        function showToast(message) {
+            let x = document.getElementById("toast");
+            x.innerText = message;
+            x.className = "show";
+            setTimeout(function(){ x.className = x.className.replace("show", ""); }, 3000);
+        }
+
+        // Initialize empty state
+        $(document).ready(function() {
+            let emptyRow = `<tr><td colspan="6" style="text-align:center; color:#999; padding:30px;">No upcoming appointments. Click Auto-Schedule to generate.</td></tr>`;
+            $('#table-body').append(emptyRow);
+        });
+
+    </script>
+</body>
+</html>

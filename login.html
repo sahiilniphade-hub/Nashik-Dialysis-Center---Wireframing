@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login & Sign Up</title>
+    <style>
+        /* --- 1. RESET & BASIC STYLES --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body {
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* --- 2. CONTAINER CARD --- */
+        .auth-container {
+            background: white;
+            width: 380px;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        h2 { margin-bottom: 20px; color: #333; }
+        
+        /* --- 3. FORM ELEMENTS --- */
+        .form-group { margin-bottom: 15px; text-align: left; }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus { border-color: #007bff; }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        button:hover { background-color: #0056b3; }
+
+        /* --- 4. TOGGLE LINKS --- */
+        .toggle-link {
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .toggle-link a {
+            color: #007bff;
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .toggle-link a:hover { text-decoration: underline; }
+
+        /* Hide Sign Up form by default */
+        #signup-box { display: none; }
+        
+        /* Error message style */
+        .error-msg {
+            color: #dc3545;
+            font-size: 0.85em;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-container">
+        
+        <div id="login-box">
+            <h2>Welcome Back</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="loginUser" placeholder="Enter your username">
+                    <div class="error-msg">Username is required</div>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPass" placeholder="Enter your password">
+                    <div class="error-msg">Password is required</div>
+                </div>
+                <button type="submit">Login</button>
+            </form>
+            <div class="toggle-link">
+                Don't have an account? <a id="show-signup">Sign Up</a>
+            </div>
+        </div>
+
+        <div id="signup-box">
+            <h2>Create Account</h2>
+            <form id="signupForm">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="regName" placeholder="e.g. John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" placeholder="name@example.com">
+                </div>
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" id="regPass" placeholder="Create a password">
+                </div>
+                <button type="submit">Sign Up</button>
+            </form>
+            <div class="toggle-link">
+                Already have an account? <a id="show-login">Login</a>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            
+            // --- 1. TOGGLE LOGIC ---
+            
+            // Show Sign Up, Hide Login
+            $('#show-signup').click(function() {
+                $('#login-box').fadeOut(300, function() {
+                    $('#signup-box').fadeIn(300);
+                });
+                $('.error-msg').hide(); // Clear errors
+                $('input').val(''); // Clear inputs
+            });
+
+            // Show Login, Hide Sign Up
+            $('#show-login').click(function() {
+                $('#signup-box').fadeOut(300, function() {
+                    $('#login-box').fadeIn(300);
+                });
+                $('.error-msg').hide();
+                $('input').val('');
+            });
+
+            // --- 2. SIMPLE VALIDATION ---
+            
+            $('#loginForm').submit(function(e) {
+                e.preventDefault(); // Prevent page refresh
+                let isValid = true;
+                
+                // Check Username
+                if($('#loginUser').val().trim() === '') {
+                    $('#loginUser').next('.error-msg').show();
+                    isValid = false;
+                } else {
+                    $('#loginUser').next('.error-msg').hide();
+                }
+
+                // Check Password
+                if($('#loginPass').val().trim() === '') {
+                    $('#loginPass').next('.error-msg').show();
+                    isValid = false;
+                } else {
+                    $('#loginPass').next('.error-msg').hide();
+                }
+
+                if(isValid) {
+                    alert('Login Successful! (Redirecting...)');
+                }
+            });
+
+            $('#signupForm').submit(function(e) {
+                e.preventDefault();
+                alert('Account Created Successfully! Please Login.');
+                // Auto switch to login after alert
+                $('#show-login').click();
+            });
+
+        });
+    </script>
+
+</body>
+</html>

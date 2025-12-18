@@ -1,0 +1,349 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HospitalRun - Patient Management (Search & Sort)</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* --- 1. RESET & VARIABLES --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        :root {
+            --sidebar-bg: #2C3E50;
+            --sidebar-active: #34495E;
+            --primary-green: #27ae60;
+            --danger-red: #e74c3c;
+            --btn-view: #d6eaf8;
+            --btn-edit: #ecf0f1;
+            --text-view: #2980b9;
+            --text-dark: #333;
+        }
+
+        body { display: flex; height: 100vh; background-color: #f4f7f6; overflow: hidden; }
+
+        /* --- 2. SIDEBAR (Left) --- */
+        .sidebar { width: 250px; background-color: var(--sidebar-bg); color: #bdc3c7; display: flex; flex-direction: column; flex-shrink: 0; }
+        .brand { padding: 15px; font-size: 20px; font-weight: bold; color: white; display: flex; align-items: center; gap: 10px; background: #233342; }
+        .brand span { color: #3498db; }
+        
+        /* Updated Search Box Style */
+        .search-box { padding: 10px; border-bottom: 1px solid #34495E; position: relative; }
+        .search-box input { width: 100%; padding: 8px 8px 8px 30px; background: #34495E; border: none; color: white; border-radius: 4px; outline: none; }
+        .search-box input::placeholder { color: #95a5a6; }
+        .search-icon { position: absolute; left: 20px; top: 18px; font-size: 12px; color: #95a5a6; }
+
+        .nav-menu { list-style: none; margin-top: 10px; overflow-y: auto; }
+        .nav-item { padding: 12px 20px; cursor: pointer; display: flex; align-items: center; gap: 15px; font-size: 14px; transition: 0.2s; }
+        .nav-item:hover, .nav-item.active { background-color: var(--sidebar-active); color: white; }
+        .nav-item.active { border-left: 4px solid var(--primary-green); }
+        .sub-menu { background: #233342; font-size: 13px; }
+        .sub-item { padding: 10px 10px 10px 50px; cursor: pointer; color: #bdc3c7; }
+        .sub-item:hover, .sub-item.active { color: white; }
+
+        /* --- 3. MAIN CONTENT (Right) --- */
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .top-header { background: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; }
+        .page-title { font-size: 24px; font-weight: bold; color: var(--text-dark); display: flex; align-items: center; gap: 10px; }
+        .btn-new { background-color: var(--primary-green); color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px; }
+        .btn-new:hover { background-color: #219150; }
+        
+        .tabs-bar { background: white; padding: 0 30px; border-bottom: 1px solid #ddd; display: flex; gap: 30px; }
+        .tab { padding: 15px 0; cursor: pointer; color: #7f8c8d; font-weight: 500; border-bottom: 3px solid transparent; }
+        .tab.active { color: var(--text-dark); border-bottom-color: var(--text-dark); }
+        .scroll-area { padding: 30px; overflow-y: auto; flex-grow: 1; }
+
+        /* --- 4. TABLE (Sortable) --- */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        
+        th { background: #ecf0f1; padding: 15px; text-align: left; font-size: 13px; color: #7f8c8d; font-weight: bold; text-transform: uppercase; user-select: none; }
+        
+        /* Styles for Sortable Headers */
+        th.sortable { cursor: pointer; position: relative; transition: background 0.2s; }
+        th.sortable:hover { background: #e0e5e6; color: #555; }
+        th.sortable i { margin-left: 5px; opacity: 0.3; }
+        th.sortable.active-sort { color: #333; background: #dce4e6; }
+        th.sortable.active-sort i { opacity: 1; color: var(--primary-green); }
+
+        td { padding: 15px; border-bottom: 1px solid #eee; color: #333; vertical-align: middle; }
+        tr:hover { background-color: #f9f9f9; }
+
+        .actions { display: flex; gap: 5px; justify-content: flex-end; }
+        .btn-action { border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .btn-view { background: var(--btn-view); color: var(--text-view); }
+        .btn-edit { background: var(--btn-edit); color: #7f8c8d; }
+        .btn-delete { background: #fadbd8; color: var(--danger-red); }
+
+        /* --- 5. FORMS & UTILS --- */
+        .form-container { background: white; padding: 30px; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto; display: none; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        .form-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-save { background: var(--primary-green); color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; }
+        .btn-cancel { background: #95a5a6; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; }
+        
+        .no-results { text-align: center; padding: 20px; color: #999; font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="brand"><i class="fa fa-plus-square"></i> hospital<span>run</span></div>
+        
+        <div class="search-box">
+            <i class="fa fa-search search-icon"></i>
+            <input type="text" id="searchInput" placeholder="Search Patients...">
+        </div>
+
+        <ul class="nav-menu">
+            <li class="nav-item"><i class="fa fa-cube"></i> Inventory</li>
+            <li class="nav-item active"><i class="fa fa-user-injured"></i> Patients</li>
+            <div class="sub-menu">
+                <div class="sub-item active" onclick="showList()">Patient Listing</div>
+                <div class="sub-item">Assessments</div>
+                <div class="sub-item">Visits</div>
+            </div>
+            <li class="nav-item"><i class="fa fa-calendar-alt"></i> Appointments</li>
+            <li class="nav-item"><i class="fa fa-users"></i> Users</li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-header">
+            <div class="page-title"><i class="fa fa-user-injured" style="color:#7f8c8d;"></i> Patients</div>
+            <button class="btn-new" onclick="showForm()">+ new patient</button>
+        </header>
+
+        <div class="tabs-bar">
+            <div class="tab active">Patient Listing</div>
+            <div class="tab">Assessments</div>
+            <div class="tab">Visits</div>
+        </div>
+
+        <div class="scroll-area">
+            
+            <div id="patient-list">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="sortable" data-sort="id">Patient ID <i class="fa fa-sort"></i></th>
+                            <th class="sortable" data-sort="lname">Last Name <i class="fa fa-sort"></i></th>
+                            <th class="sortable" data-sort="fname">First Name <i class="fa fa-sort"></i></th>
+                            <th>Gender</th> <th class="sortable" data-sort="dob">DOB <i class="fa fa-sort"></i></th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        </tbody>
+                </table>
+                <div id="no-results" class="no-results" style="display:none;">No patients found matching your search.</div>
+            </div>
+
+            <div id="add-form" class="form-container">
+                <h3>New Patient Admission</h3>
+                <form id="createPatientForm">
+                    <div class="form-group">
+                        <label>First Name</label><input type="text" id="fname" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Last Name</label><input type="text" id="lname" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Gender</label>
+                        <select id="gender"><option value="M">Male</option><option value="F">Female</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Date of Birth</label><input type="date" id="dob" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-save">Save Patient</button>
+                        <button type="button" class="btn-cancel" onclick="showList()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        // --- 1. STATE & DATA ---
+        let patients = [
+            { id: "11A43873", lname: "Simpson", fname: "Bart", gender: "M", dob: "1/14/1994" },
+            { id: "11A43874", lname: "Beardly", fname: "Jasper", gender: "M", dob: "8/5/1932" },
+            { id: "11A43875", lname: "Bouvier", fname: "Ling", gender: "F", dob: "3/23/2001" },
+            { id: "11A43876", lname: "Brockman", fname: "Kent", gender: "M", dob: "11/12/1967" },
+            { id: "11A43877", lname: "Burns", fname: "Charles", gender: "M", dob: "9/2/1944" },
+            { id: "11A43878", lname: "Skinner", fname: "Seymour", gender: "M", dob: "6/7/1964" },
+            { id: "11A43879", lname: "Wiggum", fname: "Ralph", gender: "M", dob: "10/8/1993" }
+        ];
+
+        // Current view state
+        let displayList = [...patients]; // Copy of data for display
+        let currentSort = { column: null, order: 'asc' }; 
+
+        $(document).ready(function() {
+            renderTable(displayList);
+            
+            // --- 2. SEARCH LOGIC ---
+            $('#searchInput').on('keyup', function() {
+                let value = $(this).val().toLowerCase();
+                
+                // Filter the master list
+                displayList = patients.filter(function(p) {
+                    return p.lname.toLowerCase().indexOf(value) > -1 ||
+                           p.fname.toLowerCase().indexOf(value) > -1 ||
+                           p.id.toLowerCase().indexOf(value) > -1;
+                });
+
+                // If sort is active, re-apply sort to filtered result
+                if (currentSort.column) {
+                    sortList(currentSort.column, currentSort.order);
+                }
+
+                renderTable(displayList);
+            });
+
+            // --- 3. SORT LOGIC ---
+            $('th.sortable').click(function() {
+                let column = $(this).data('sort');
+                let icon = $(this).find('i');
+                
+                // Toggle order if clicking same column
+                if (currentSort.column === column) {
+                    currentSort.order = currentSort.order === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentSort.column = column;
+                    currentSort.order = 'asc';
+                    
+                    // Reset other headers
+                    $('th.sortable').removeClass('active-sort');
+                    $('th.sortable i').removeClass('fa-sort-up fa-sort-down').addClass('fa-sort');
+                }
+
+                // Visual Updates
+                $(this).addClass('active-sort');
+                icon.removeClass('fa-sort fa-sort-up fa-sort-down');
+                icon.addClass(currentSort.order === 'asc' ? 'fa-sort-up' : 'fa-sort-down');
+
+                sortList(column, currentSort.order);
+                renderTable(displayList);
+            });
+        });
+
+        // Helper: Sort Function
+        function sortList(column, order) {
+            displayList.sort(function(a, b) {
+                let valA = a[column];
+                let valB = b[column];
+
+                // Handle Date Sorting
+                if (column === 'dob') {
+                    valA = new Date(valA);
+                    valB = new Date(valB);
+                } 
+                // Handle String Sorting (Case insensitive)
+                else {
+                    valA = valA.toLowerCase();
+                    valB = valB.toLowerCase();
+                }
+
+                if (valA < valB) return order === 'asc' ? -1 : 1;
+                if (valA > valB) return order === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
+
+        // --- 4. RENDER FUNCTION ---
+        function renderTable(data) {
+            let tbody = $('#table-body');
+            tbody.empty();
+
+            if (data.length === 0) {
+                $('#no-results').show();
+            } else {
+                $('#no-results').hide();
+                data.forEach((p, index) => {
+                    let html = `
+                        <tr>
+                            <td style="color:#7f8c8d; font-weight:bold;">${p.id}</td>
+                            <td style="font-weight:bold;">${p.lname}</td>
+                            <td>${p.fname}</td>
+                            <td>${p.gender}</td>
+                            <td>${p.dob}</td>
+                            <td style="text-align: right;">
+                                <div class="actions">
+                                    <button class="btn-action btn-delete" onclick="deletePatient('${p.id}')">Delete</button>
+                                    <button class="btn-action btn-view" onclick="viewPatient('${p.id}')">View</button>
+                                    <button class="btn-action btn-edit" onclick="editPatient('${p.id}')">Edit</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.append(html);
+                });
+            }
+        }
+
+        // --- 5. UI ACTIONS (View/Add/Delete) ---
+        function showForm() {
+            $('#patient-list').fadeOut(200, () => $('#add-form').fadeIn(200));
+            $('#createPatientForm')[0].reset();
+        }
+
+        function showList() {
+            $('#add-form').fadeOut(200, () => $('#patient-list').fadeIn(200));
+        }
+
+        $('#createPatientForm').submit(function(e) {
+            e.preventDefault();
+            let newPatient = {
+                id: "11A" + Math.floor(10000 + Math.random() * 90000),
+                fname: $('#fname').val(),
+                lname: $('#lname').val(),
+                gender: $('#gender').val(),
+                dob: formatDate($('#dob').val())
+            };
+            
+            patients.push(newPatient); // Add to master
+            displayList.push(newPatient); // Add to display
+            
+            // Re-sort if needed
+            if(currentSort.column) sortList(currentSort.column, currentSort.order);
+            
+            renderTable(displayList);
+            showList();
+        });
+
+        // Use ID for actions instead of Index (safer with sorting)
+        window.deletePatient = function(id) {
+            if(confirm("Delete patient " + id + "?")) {
+                patients = patients.filter(p => p.id !== id);
+                displayList = displayList.filter(p => p.id !== id);
+                renderTable(displayList);
+            }
+        };
+
+        window.viewPatient = function(id) {
+            let p = patients.find(p => p.id === id);
+            alert(`VIEW DETAILS:\nID: ${p.id}\nName: ${p.fname} ${p.lname}`);
+        };
+
+        window.editPatient = function(id) {
+            let p = patients.find(p => p.id === id);
+            alert(`EDIT MODE for ${p.fname} ${p.lname}\n(Feature allows updating fields in a real app)`);
+        };
+
+        function formatDate(dateString) {
+            if(!dateString) return "";
+            let d = new Date(dateString);
+            return (d.getMonth() + 1) + '/' + (d.getDate() + 1) + '/' + d.getFullYear(); // Simple fix for timezone
+        }
+
+    </script>
+</body>
+</html>
+
+```

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nashik Dialysis Center - Master System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* --- 1. RESET & HOSPITALRUN THEME --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        :root {
+            --sidebar-bg: #2C3E50;
+            --sidebar-active: #34495E;
+            --primary-teal: #27ae60;  /* HospitalRun Green */
+            --action-blue: #3498db;
+            --danger-red: #c0392b;
+            --bg-light: #f4f7f6;
+            --text-dark: #333;
+            --border-color: #ddd;
+        }
+
+        body { display: flex; height: 100vh; background-color: var(--bg-light); overflow: hidden; }
+
+        /* --- 2. SIDEBAR NAVIGATION --- */
+        .sidebar { width: 250px; background-color: var(--sidebar-bg); color: #bdc3c7; display: flex; flex-direction: column; flex-shrink: 0; }
+        .brand { padding: 20px; font-size: 20px; font-weight: bold; color: white; background: #233342; display: flex; align-items: center; gap: 10px; }
+        .brand span { color: var(--action-blue); }
+        
+        .nav-menu { list-style: none; margin-top: 10px; overflow-y: auto; }
+        .nav-item { padding: 15px 20px; cursor: pointer; display: flex; align-items: center; gap: 15px; font-size: 14px; transition: 0.2s; border-left: 4px solid transparent; }
+        .nav-item:hover { background-color: var(--sidebar-active); color: white; }
+        .nav-item.active { background-color: var(--sidebar-active); color: white; border-left-color: var(--primary-teal); }
+
+        /* --- 3. MAIN CONTENT AREA --- */
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Top Header */
+        .top-header { background: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .page-title { font-size: 22px; font-weight: bold; color: var(--text-dark); display: flex; align-items: center; gap: 10px; }
+        .user-info { font-size: 14px; color: #7f8c8d; display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 32px; height: 32px; background: #bdc3c7; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; }
+
+        /* Scrollable Page Container */
+        .page-container { padding: 30px; overflow-y: auto; flex-grow: 1; }
+        
+        /* Pages (Hidden by default) */
+        .page-view { display: none; animation: fadeIn 0.3s; }
+        .page-view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- 4. LANDING PAGE (HERO SECTION) --- */
+        .hero-section {
+            background: linear-gradient(135deg, var(--sidebar-bg) 0%, #3498db 100%);
+            color: white; padding: 40px; border-radius: 8px; margin-bottom: 30px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .hero-text h1 { font-size: 28px; margin-bottom: 10px; }
+        .hero-text p { opacity: 0.9; max-width: 500px; line-height: 1.5; }
+        
+        .hero-stats { display: flex; gap: 20px; }
+        .stat-box { background: rgba(255,255,255,0.1); padding: 15px 25px; border-radius: 6px; text-align: center; backdrop-filter: blur(5px); }
+        .stat-number { font-size: 24px; font-weight: bold; display: block; }
+        .stat-label { font-size: 12px; text-transform: uppercase; opacity: 0.8; }
+
+        .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .module-card { 
+            background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
+            cursor: pointer; transition: 0.2s; border-top: 4px solid transparent; 
+        }
+        .module-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .module-card i { font-size: 32px; margin-bottom: 15px; display: block; }
+        .module-card h3 { color: var(--text-dark); margin-bottom: 8px; font-size: 18px; }
+        .module-card p { color: #7f8c8d; font-size: 13px; line-height: 1.5; }
+
+        /* Module Colors */
+        .mod-teal { border-top-color: var(--primary-teal); } .mod-teal i { color: var(--primary-teal); }
+        .mod-blue { border-top-color: var(--action-blue); } .mod-blue i { color: var(--action-blue); }
+        .mod-red { border-top-color: var(--danger-red); } .mod-red i { color: var(--danger-red); }
+
+        /* --- 5. COMMON UI COMPONENTS --- */
+        /* Cards */
+        .content-card { background: white; border-radius: 4px; padding: 25px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .section-header { font-size: 16px; font-weight: bold; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #eee; color: #555; }
+
+        /* Forms */
+        .form-row { display: flex; gap: 20px; margin-bottom: 15px; }
+        .form-group { flex: 1; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: #555; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; background: #fafafa; }
+        input:focus { border-color: var(--action-blue); background: white; outline: none; }
+
+        /* Buttons */
+        .btn { border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; color: white; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--primary-teal); } .btn-primary:hover { background: #219150; }
+        .btn-secondary { background: var(--action-blue); } .btn-secondary:hover { background: #2980b9; }
+        .btn-danger { background: var(--danger-red); } .btn-danger:hover { background: #a93226; }
+        .btn-light { background: #ecf0f1; color: #555; } .btn-light:hover { background: #bdc3c7; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 12px; background: #ecf0f1; font-size: 12px; color: #7f8c8d; text-transform: uppercase; font-weight: bold; }
+        td { padding: 12px; border-bottom: 1px solid #eee; font-size: 14px; vertical-align: middle; }
+        .actions { display: flex; gap: 5px; }
+
+        /* Badges */
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+        .badge-success { background: #e8f8f5; color: var(--primary-teal); }
+        .badge-warning { background: #fef9e7; color: #f1c40f; }
+
+        /* Consent Box */
+        .consent-scroll { height: 120px; overflow-y: scroll; border: 1px solid #eee; padding: 15px; background: #fcfcfc; font-size: 13px; margin-bottom: 15px; color: #666; }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="brand">
+            <i class="fa fa-heartbeat"></i> Nashik<span>Dialysis</span>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item active" data-target="page-landing"><i class="fa fa-th-large"></i> Home / Index</li>
+            <li class="nav-item" data-target="page-patients"><i class="fa fa-user-injured"></i> Patient Mgmt</li>
+            <li class="nav-item" data-target="page-appointments"><i class="fa fa-calendar-alt"></i> Scheduling</li>
+            <li class="nav-item" data-target="page-predialysis"><i class="fa fa-clipboard-check"></i> Before Dialysis</li>
+            <li class="nav-item" data-target="page-postdialysis"><i class="fa fa-notes-medical"></i> After Dialysis</li>
+            <li class="nav-item" data-target="page-lab"><i class="fa fa-flask"></i> Lab Technician</li>
+            <li class="nav-item" data-target="page-admin"><i class="fa fa-database"></i> Backup / Admin</li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        
+        <header class="top-header">
+            <div class="page-title" id="header-title">Welcome Dashboard</div>
+            <div class="user-info">
+                <span>Logged in as <strong>Receptionist</strong></span>
+                <div class="avatar"><i class="fa fa-user"></i></div>
+            </div>
+        </header>
+
+        <div class="page-container">
+
+            <div id="page-landing" class="page-view active">
+                
+                <div class="hero-section">
+                    <div class="hero-text">
+                        <h1>Good Morning, Team.</h1>
+                        <p>Select a module below to begin operations. <br>System Status: <strong>Online</strong> | LAN Connection: <strong>Stable</strong></p>
+                    </div>
+                    <div class="hero-stats">
+                        <div class="stat-box">
+                            <span class="stat-number">19</span>
+                            <span class="stat-label">Beds Active</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-number">38</span>
+                            <span class="stat-label">Patients Today</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modules-grid">
+                    <div class="module-card mod-teal" onclick="navigateTo('page-patients')">
+                        <i class="fa fa-user-plus"></i>
+                        <h3>Patient Management</h3>
+                        <p>Register new patients, edit details, and view the master patient list.</p>
+                    </div>
+
+                    <div class="module-card mod-blue" onclick="navigateTo('page-appointments')">
+                        <i class="fa fa-calendar-day"></i>
+                        <h3>Appointments</h3>
+                        <p>Auto-schedule for 2 weeks, sync Google Calendar, and trigger SMS.</p>
+                    </div>
+
+                    <div class="module-card mod-teal" onclick="navigateTo('page-predialysis')">
+                        <i class="fa fa-file-signature"></i>
+                        <h3>Before Dialysis</h3>
+                        <p>Patient Check-in, SMS Reminders check, and Consent Form signing.</p>
+                    </div>
+
+                    <div class="module-card mod-blue" onclick="navigateTo('page-postdialysis')">
+                        <i class="fa fa-laptop-medical"></i>
+                        <h3>After Dialysis</h3>
+                        <p>Update dialysis logs, post-session vitals, and medication notes.</p>
+                    </div>
+
+                    <div class="module-card mod-teal" onclick="navigateTo('page-lab')">
+                        <i class="fa fa-vials"></i>
+                        <h3>Lab Technician</h3>
+                        <p>Schedule labs and generate PDF reports for patients.</p>
+                    </div>
+
+                    <div class="module-card mod-red" onclick="navigateTo('page-admin')">
+                        <i class="fa fa-server"></i>
+                        <h3>Admin / Backup</h3>
+                        <p>Database backup options and user management.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-patients" class="page-view">
+                <div class="form-row">
+                    <button class="btn btn-primary" id="btn-show-add-patient"><i class="fa fa-plus"></i> Add New Patient</button>
+                </div>
+
+                <div class="content-card" id="patient-list-container">
+                    <div class="section-header">Registered Patients Master List</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name (English)</th>
+                                <th>Name (Marathi)</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>P-101</td>
+                                <td>Rahul Patil</td>
+                                <td>राहुल पाटील</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                                <td class="actions">
+                                    <button class="btn btn-light" style="padding:5px;"><i class="fa fa-edit"></i></button>
+                                    <button class="btn btn-danger" style="padding:5px;"><i class="fa fa-trash"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>P-102</td>
+                                <td>Suresh Wagh</td>
+                                <td>सुरेश वाघ</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                                <td class="actions">
+                                    <button class="btn btn-light" style="padding:5px;"><i class="fa fa-edit"></i></button>
+                                    <button class="btn btn-danger" style="padding:5px;"><i class="fa fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="content-card" id="add-patient-form" style="display:none;">
+                    <div class="section-header">Patient Registration Form</div>
+                    <div class="form-row">
+                        <div class="form-group"><label>First Name</label><input type="text"></div>
+                        <div class="form-group"><label>Last Name</label><input type="text"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Marathi Name</label><input type="text" placeholder="Devanagari script"></div>
+                        <div class="form-group"><label>Mobile</label><input type="text"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Medical History</label><textarea rows="3"></textarea></div>
+                    </div>
+                    <button class="btn btn-primary">Save Patient</button>
+                    <button class="btn btn-light" id="btn-cancel-add">Cancel</button>
+                </div>
+            </div>
+
+            <div id="page-appointments" class="page-view">
+                <div class="content-card">
+                    <div class="section-header">
+                        Google Calendar Scheduling
+                        <button class="btn btn-secondary" onclick="alert('Running Automation...\n1. Generated 2 weeks schedule\n2. Synced to Google Calendar\n3. Queued SMS Reminders')" style="float:right;">
+                            <i class="fa fa-magic"></i> Auto-Schedule (Next 2 Weeks)
+                        </button>
+                    </div>
+                    <p style="margin-bottom:15px; color:#666;">View and manage automated schedules. SMS Reminders are sent 24h prior.</p>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Patient</th>
+                                <th>Slot</th>
+                                <th>Sync Status</th>
+                                <th>SMS Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Dec 18, 2025</td>
+                                <td>Rahul Patil</td>
+                                <td>Morning</td>
+                                <td><span class="badge badge-success"><i class="fab fa-google"></i> Synced</span></td>
+                                <td><span class="badge badge-warning">Queued</span></td>
+                            </tr>
+                            <tr>
+                                <td>Dec 18, 2025</td>
+                                <td>Suresh Wagh</td>
+                                <td>Evening</td>
+                                <td><span class="badge badge-success"><i class="fab fa-google"></i> Synced</span></td>
+                                <td><span class="badge badge-warning">Queued</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="page-predialysis" class="page-view">
+                <div class="content-card">
+                    <div class="section-header">Patient Check-In & Consent</div>
+                    
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label>Select Patient arriving for Check-in</label>
+                            <select id="consent-patient-select">
+                                <option>Rahul Patil (Morning Slot)</option>
+                                <option>Anita Deshmukh (Morning Slot)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="align-self: flex-end;">
+                            <button class="btn btn-primary" onclick="$('#consent-section').slideDown()">Start Check-In</button>
+                        </div>
+                    </div>
+
+                    <div id="consent-section" style="display:none; border-top: 1px dashed #ddd; margin-top: 20px; padding-top: 20px;">
+                        <div class="consent-scroll">
+                            <strong>INFORMED CONSENT:</strong><br>
+                            I hereby give my consent for the hemodialysis procedure. I have been informed about the risks including hypotension, cramping, etc...
+                            <br><br>(Marathi Translation would appear here)
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Pre-Dialysis Weight (kg)</label><input type="number"></div>
+                            <div class="form-group"><label>Standing BP</label><input type="text" placeholder="120/80"></div>
+                        </div>
+                        <div style="margin-bottom:15px;">
+                            <input type="checkbox" id="sms-check" checked disabled> <label style="display:inline;">Appointment Reminder SMS was sent yesterday.</label>
+                        </div>
+                        <button class="btn btn-primary" onclick="alert('Check-in Complete!')">Sign Consent & Admit</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-postdialysis" class="page-view">
+                <div class="content-card">
+                    <div class="section-header">Update Dialysis Records</div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Patient (Currently Admitted)</label><select><option>Rahul Patil</option></select></div>
+                        <div class="form-group"><label>Session Status</label><select><option>Completed Successfully</option><option>Terminated Early</option></select></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Post-Dialysis Weight (kg)</label><input type="number"></div>
+                        <div class="form-group"><label>Post-Dialysis BP</label><input type="text"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Medication / Complication Notes</label>
+                        <textarea rows="3" placeholder="e.g. Administered EPO, patient stable."></textarea>
+                    </div>
+                    <button class="btn btn-secondary">Save Record</button>
+                </div>
+            </div>
+
+            <div id="page-lab" class="page-view">
+                <div class="content-card">
+                    <div class="section-header">Lab Management</div>
+                    <div class="form-row">
+                        <button class="btn btn-primary"><i class="fa fa-plus"></i> Schedule New Lab</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Patient</th>
+                                <th>Test Name</th>
+                                <th>Due Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Rahul Patil</td>
+                                <td>Serum Creatinine</td>
+                                <td>Today</td>
+                                <td>
+                                    <button class="btn btn-light" style="font-size:11px;">Enter Result</button>
+                                    <button class="btn btn-secondary" style="font-size:11px;" onclick="alert('Generating PDF Report...')"><i class="fa fa-file-pdf"></i> Generate Report</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="page-admin" class="page-view">
+                <div class="content-card">
+                    <div class="section-header">Database Backup Options</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <div style="background:#f9f9f9; padding:20px; border:1px solid #eee; text-align:center;">
+                                <i class="fa fa-cloud-upload-alt" style="font-size:40px; color:var(--primary-teal); margin-bottom:10px;"></i>
+                                <h3>Manual Backup</h3>
+                                <p style="font-size:13px; color:#777; margin-bottom:15px;">Create an immediate SQL dump of all patient data.</p>
+                                <button class="btn btn-primary" onclick="alert('Backup Started... Saved to /backups/manual_dump_v1.sql')">Backup Now</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div style="background:#f9f9f9; padding:20px; border:1px solid #eee; text-align:center;">
+                                <i class="fa fa-history" style="font-size:40px; color:var(--action-blue); margin-bottom:10px;"></i>
+                                <h3>Restore Data</h3>
+                                <p style="font-size:13px; color:#777; margin-bottom:15px;">Restore database from previous daily checkpoints.</p>
+                                <button class="btn btn-secondary">Select Checkpoint</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        // --- NAVIGATION LOGIC ---
+        function navigateTo(pageId) {
+            // 1. Update Sidebar
+            $('.nav-item').removeClass('active');
+            $(`.nav-item[data-target="${pageId}"]`).addClass('active');
+
+            // 2. Show Page
+            $('.page-view').removeClass('active');
+            $('#' + pageId).addClass('active');
+
+            // 3. Update Title (Simple Map)
+            let titles = {
+                'page-landing': 'Welcome Dashboard',
+                'page-patients': 'Patient Management',
+                'page-appointments': 'Appointment Scheduling',
+                'page-predialysis': 'Pre-Dialysis Workflow',
+                'page-postdialysis': 'Post-Dialysis Updates',
+                'page-lab': 'Lab Technician Portal',
+                'page-admin': 'System Administration'
+            };
+            $('#header-title').text(titles[pageId]);
+        }
+
+        $(document).ready(function() {
+            // Sidebar Click Event
+            $('.nav-item').click(function() {
+                let target = $(this).data('target');
+                navigateTo(target);
+            });
+
+            // Patient Form Toggle
+            $('#btn-show-add-patient').click(function() {
+                $('#patient-list-container').slideUp();
+                $('#add-patient-form').slideDown();
+            });
+            $('#btn-cancel-add').click(function() {
+                $('#add-patient-form').slideUp();
+                $('#patient-list-container').slideDown();
+            });
+        });
+    </script>
+</body>
+</html>
